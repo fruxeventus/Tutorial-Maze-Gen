@@ -1070,10 +1070,631 @@ window.addEventListener("keyup", (event) => {
 window.addEventListener("resize", resizeCanvasForDisplay);
 
 function isTypingInControl(target) {
-  return target instanceof HTMLInputElement && target.type === "text";
+  return (target instanceof HTMLInputElement && target.type === "text") || target instanceof HTMLTextAreaElement;
+}
+
+const classroomSteps = [
+  {
+    title: "Code warm-up",
+    file: "notes",
+    goal:
+      "Before the game, type a tiny JavaScript sentence. This teaches the punctuation you will see everywhere: parentheses, braces, commas, colons, and semicolons.",
+    symbols: [
+      ["const", "Creates a named value. We use it when we do not plan to replace that value later."],
+      ["()", "Parentheses hold information we give to something, like the text going into console.log()."],
+      ["{}", "Braces group related pieces together. In objects, they hold name/value pairs."],
+      [":", "A colon means the name on the left gets the value on the right inside an object."],
+      [",", "A comma separates items in a list or object so JavaScript knows where one item ends."],
+      [";", "A semicolon is a full stop for a code sentence. JavaScript often guesses it, but we write it to be clear."],
+    ],
+    code: `const hero = {
+  name: "Maze Runner",
+  speed: 8,
+};
+
+console.log(hero.name);`,
+  },
+  {
+    title: "Make the page",
+    file: "html",
+    goal:
+      "Create the visible parts of the game: a title, a status line, the drawing canvas, and a button for a fresh maze.",
+    symbols: [
+      ["<div>", "HTML tags are boxes on the page. This div groups the whole game."],
+      ["id", "An id gives one element a unique name so JavaScript can find it later."],
+      ["canvas", "A canvas is a drawing board. JavaScript will draw the maze on it."],
+    ],
+    code: `<div class="app">
+  <h1>Maze Speedrun</h1>
+  <p id="status">Reach the red exit.</p>
+  <canvas id="maze" width="600" height="600"></canvas>
+  <button id="newMaze">New maze</button>
+</div>`,
+  },
+  {
+    title: "Dress the game",
+    file: "css",
+    goal:
+      "Add enough CSS to make the project feel like a real game screen. CSS uses braces too, but here they hold visual rules.",
+    symbols: [
+      ["body", "This selector means the rules apply to the whole page."],
+      [".app", "A dot means class. This targets the element with class=\"app\"."],
+      ["property: value;", "CSS rules use a colon between the thing you change and the value you choose."],
+    ],
+    code: `body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #101820;
+  color: #f8f5ee;
+  font-family: system-ui, sans-serif;
+}
+
+.app {
+  width: min(92vw, 720px);
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+canvas {
+  width: 100%;
+  border: 3px solid #f8f5ee;
+  background: #172026;
+}
+
+button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #28b67a;
+  font-weight: 900;
+}`,
+  },
+  {
+    title: "Find the tools",
+    file: "js",
+    goal:
+      "Ask JavaScript to grab the HTML pieces. Then create a few numbers that every drawing step will reuse.",
+    symbols: [
+      ["document.querySelector", "Searches the page for one matching element."],
+      ["#maze", "The # means id, so this finds the element with id=\"maze\"."],
+      ["getContext(\"2d\")", "Turns the canvas into a 2D drawing surface."],
+    ],
+    code: `const canvas = document.querySelector("#maze");
+const ctx = canvas.getContext("2d");
+const statusText = document.querySelector("#status");
+const newMazeButton = document.querySelector("#newMaze");
+
+const size = 10;
+const cellSize = canvas.width / size;`,
+  },
+  {
+    title: "Teach directions",
+    file: "js",
+    goal:
+      "Make a list of movement directions. Each direction says how x and y change, and which wall is opposite.",
+    symbols: [
+      ["[]", "Square brackets make a list. We will loop through this list later."],
+      ["dx and dy", "These are small movement numbers. East is x + 1, north is y - 1."],
+      ["opposite", "When we open one wall, the neighboring cell must open the matching opposite wall."],
+    ],
+    code: `const directions = [
+  { name: "North", dx: 0, dy: -1, opposite: "South" },
+  { name: "East", dx: 1, dy: 0, opposite: "West" },
+  { name: "South", dx: 0, dy: 1, opposite: "North" },
+  { name: "West", dx: -1, dy: 0, opposite: "East" },
+];`,
+  },
+  {
+    title: "Create rooms",
+    file: "js",
+    goal:
+      "Build the maze out of cells. A cell is one room with four walls and a visited flag for the algorithm.",
+    symbols: [
+      ["function", "A reusable recipe. We give it x and y, and it returns a new room object."],
+      ["return", "Sends a value back out of the function."],
+      ["true and false", "Boolean values. They mean yes and no."],
+    ],
+    code: `function makeCell(x, y) {
+  return {
+    x: x,
+    y: y,
+    visited: false,
+    walls: {
+      North: true,
+      East: true,
+      South: true,
+      West: true,
+    },
+  };
+}
+
+let maze = [];
+
+function buildGrid() {
+  maze = [];
+  for (let y = 0; y < size; y += 1) {
+    const row = [];
+    for (let x = 0; x < size; x += 1) {
+      row.push(makeCell(x, y));
+    }
+    maze.push(row);
+  }
+}`,
+  },
+  {
+    title: "Look up neighbors",
+    file: "js",
+    goal:
+      "Write helper functions. One safely gets a cell. One opens the wall between two cells. One finds fresh neighbors.",
+    symbols: [
+      ["if", "A decision. If the condition is true, the code inside the braces runs."],
+      ["||", "Means OR. If any part is true, the whole check is true."],
+      ["push", "Adds a new item to the end of a list."],
+    ],
+    code: `function getCell(x, y) {
+  if (x < 0 || y < 0 || x >= size || y >= size) {
+    return null;
+  }
+  return maze[y][x];
+}
+
+function removeWall(current, next, direction) {
+  current.walls[direction.name] = false;
+  next.walls[direction.opposite] = false;
+}
+
+function unvisitedNeighbors(cell) {
+  const neighbors = [];
+  for (const direction of directions) {
+    const next = getCell(cell.x + direction.dx, cell.y + direction.dy);
+    if (next && !next.visited) {
+      neighbors.push({ cell: next, direction: direction });
+    }
+  }
+  return neighbors;
+}`,
+  },
+  {
+    title: "Carve the maze",
+    file: "js",
+    goal:
+      "Use depth-first search. The stack remembers the path. If we get stuck, pop means step backward.",
+    symbols: [
+      ["while", "Repeats while a condition stays true."],
+      ["length", "How many items are in a list."],
+      ["Math.random()", "Gives a random number from 0 up to, but not including, 1."],
+    ],
+    code: `function generateMaze() {
+  buildGrid();
+  const start = getCell(0, Math.floor(size / 2));
+  const stack = [start];
+  start.visited = true;
+
+  while (stack.length > 0) {
+    const current = stack[stack.length - 1];
+    const neighbors = unvisitedNeighbors(current);
+
+    if (neighbors.length === 0) {
+      stack.pop();
+      continue;
+    }
+
+    const choice = neighbors[Math.floor(Math.random() * neighbors.length)];
+    removeWall(current, choice.cell, choice.direction);
+    choice.cell.visited = true;
+    stack.push(choice.cell);
+  }
+
+  getCell(0, Math.floor(size / 2)).walls.West = false;
+  getCell(size - 1, Math.floor(size / 2)).walls.East = false;
+}`,
+  },
+  {
+    title: "Draw the maze",
+    file: "js",
+    goal:
+      "Turn the room data into lines on the canvas. If a wall is true, draw that wall.",
+    symbols: [
+      ["ctx.beginPath()", "Starts a fresh drawing path."],
+      ["moveTo and lineTo", "Move the pen, then draw a line to a point."],
+      ["stroke()", "Actually paints the lines onto the canvas."],
+    ],
+    code: `function drawMaze() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#f8f5ee";
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const cell = getCell(x, y);
+      const left = x * cellSize;
+      const top = y * cellSize;
+      const right = left + cellSize;
+      const bottom = top + cellSize;
+
+      ctx.beginPath();
+      if (cell.walls.North) {
+        ctx.moveTo(left, top);
+        ctx.lineTo(right, top);
+      }
+      if (cell.walls.East) {
+        ctx.moveTo(right, top);
+        ctx.lineTo(right, bottom);
+      }
+      if (cell.walls.South) {
+        ctx.moveTo(right, bottom);
+        ctx.lineTo(left, bottom);
+      }
+      if (cell.walls.West) {
+        ctx.moveTo(left, bottom);
+        ctx.lineTo(left, top);
+      }
+      ctx.stroke();
+    }
+  }
+}`,
+  },
+  {
+    title: "Add the player",
+    file: "js",
+    goal:
+      "Create the player, draw the green start and red exit, and render the whole game in the right order.",
+    symbols: [
+      ["let", "Creates a value we are allowed to replace later, like the player's position."],
+      ["arc", "Draws a circle. The final Math.PI * 2 means go all the way around."],
+      ["render", "A common name for drawing the current state of the game."],
+    ],
+    code: `let player = { x: 0, y: Math.floor(size / 2) };
+let startedAt = 0;
+let finished = false;
+
+function resetPlayer() {
+  player = { x: 0, y: Math.floor(size / 2) };
+  startedAt = 0;
+  finished = false;
+  statusText.textContent = "Reach the red exit.";
+}
+
+function drawPlayer() {
+  const centerX = player.x * cellSize + cellSize / 2;
+  const centerY = player.y * cellSize + cellSize / 2;
+
+  ctx.fillStyle = "#28b67a";
+  ctx.fillRect(0, player.y * cellSize + cellSize * 0.25, 12, cellSize * 0.5);
+  ctx.fillStyle = "#f26457";
+  ctx.fillRect(canvas.width - 12, player.y * cellSize + cellSize * 0.25, 12, cellSize * 0.5);
+
+  ctx.fillStyle = "#3777ff";
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, cellSize * 0.25, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function render() {
+  drawMaze();
+  drawPlayer();
+}`,
+  },
+  {
+    title: "Move and finish",
+    file: "js",
+    goal:
+      "Read the keyboard, check walls before moving, start the timer, and celebrate when the player reaches the exit.",
+    symbols: [
+      ["event", "Information about what just happened, like which key was pressed."],
+      ["switch", "A tidy way to choose different code for different values."],
+      ["toFixed(2)", "Formats a number with two digits after the decimal point."],
+    ],
+    code: `function canMove(direction) {
+  const cell = getCell(player.x, player.y);
+  return cell && !cell.walls[direction.name];
+}
+
+function tryMove(direction) {
+  if (!canMove(direction) || finished) {
+    return;
+  }
+
+  if (startedAt === 0) {
+    startedAt = Date.now();
+  }
+
+  player.x += direction.dx;
+  player.y += direction.dy;
+
+  if (player.x === size - 1 && player.y === Math.floor(size / 2)) {
+    finished = true;
+    const seconds = (Date.now() - startedAt) / 1000;
+    statusText.textContent = "Finished in " + seconds.toFixed(2) + "s!";
+  }
+
+  render();
+}
+
+window.addEventListener("keydown", (event) => {
+  const keyMap = {
+    ArrowUp: "North",
+    KeyW: "North",
+    ArrowRight: "East",
+    KeyD: "East",
+    ArrowDown: "South",
+    KeyS: "South",
+    ArrowLeft: "West",
+    KeyA: "West",
+  };
+
+  const directionName = keyMap[event.code];
+  if (!directionName) {
+    return;
+  }
+
+  event.preventDefault();
+  const direction = directions.find((item) => item.name === directionName);
+  tryMove(direction);
+});`,
+  },
+  {
+    title: "Start and restart",
+    file: "js",
+    goal:
+      "Write the final starter function. It generates the maze, resets the player, draws everything, and connects the button.",
+    symbols: [
+      ["addEventListener", "Connects a function to something the user does."],
+      ["startGame();", "The parentheses run the function right now."],
+      ["You did it", "After this room, the preview is your finished game."],
+    ],
+    code: `function startGame() {
+  generateMaze();
+  resetPlayer();
+  render();
+}
+
+newMazeButton.addEventListener("click", startGame);
+
+startGame();`,
+  },
+];
+
+let classroomIndex = 0;
+const completedClassroomSteps = new Set();
+
+function normalizeLessonCode(code) {
+  return code.replace(/\s+/g, " ").trim();
+}
+
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function initializeCodingClassroom() {
+  const room = document.querySelector("#learningRoom");
+  const startButton = document.querySelector("#startLearningButton");
+  const closeButton = document.querySelector("#closeLearningRoom");
+  const stepsList = document.querySelector("#lessonSteps");
+  const editor = document.querySelector("#codeEditor");
+  const checkButton = document.querySelector("#checkCodeButton");
+  const resetButton = document.querySelector("#resetStepButton");
+  const nextButton = document.querySelector("#nextLessonButton");
+  const hintButton = document.querySelector("#showHintButton");
+  const previewButton = document.querySelector("#previewProjectButton");
+  const downloadButton = document.querySelector("#downloadProjectButton");
+
+  if (!room || !startButton || !stepsList || !editor) return;
+
+  const openRoom = () => {
+    room.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    renderClassroomStep();
+    editor.focus();
+  };
+
+  const closeRoom = () => {
+    room.classList.add("hidden");
+    document.body.style.overflow = "";
+  };
+
+  startButton.addEventListener("click", openRoom);
+  closeButton.addEventListener("click", closeRoom);
+
+  room.addEventListener("click", (event) => {
+    const action = event.target;
+    if (!(action instanceof HTMLElement)) return;
+
+    if (action.id === "checkCodeButton") {
+      checkCurrentStep();
+    } else if (action.id === "resetStepButton") {
+      editor.value = "";
+      updateCheckMessage("Cleared. Type this room again when you are ready.", "");
+      editor.focus();
+    } else if (action.id === "nextLessonButton") {
+      if (classroomIndex < classroomSteps.length - 1) {
+        classroomIndex += 1;
+        renderClassroomStep();
+        editor.focus();
+      }
+    } else if (action.id === "showHintButton") {
+      showStepHint();
+    } else if (action.id === "previewProjectButton") {
+      updateStudentPreview();
+    } else if (action.id === "downloadProjectButton" && !downloadButton.disabled) {
+      downloadStudentProject();
+    }
+  });
+
+  editor.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    event.preventDefault();
+    const start = editor.selectionStart;
+    const end = editor.selectionEnd;
+    editor.value = `${editor.value.slice(0, start)}  ${editor.value.slice(end)}`;
+    editor.selectionStart = start + 2;
+    editor.selectionEnd = start + 2;
+  });
+
+  classroomSteps.forEach((step, index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `${index + 1}. ${step.title}`;
+    button.addEventListener("click", () => {
+      classroomIndex = index;
+      renderClassroomStep();
+      editor.focus();
+    });
+    item.appendChild(button);
+    stepsList.appendChild(item);
+  });
+
+  renderClassroomStep();
+}
+
+function renderClassroomStep() {
+  const step = classroomSteps[classroomIndex];
+  const editor = document.querySelector("#codeEditor");
+  const nextButton = document.querySelector("#nextLessonButton");
+  const buttons = document.querySelectorAll("#lessonSteps button");
+
+  document.querySelector("#roomProgressText").textContent = `Room ${classroomIndex + 1} of ${classroomSteps.length}`;
+  document.querySelector("#roomTitle").textContent = step.title;
+  document.querySelector("#roomGoal").textContent = step.goal;
+  document.querySelector("#targetCode").textContent = step.code;
+  document.querySelector("#symbolExplainer").innerHTML = step.symbols
+    .map(
+      ([symbol, explanation]) =>
+        `<div class="symbol-note"><strong>${escapeHtml(symbol)}</strong>: ${escapeHtml(explanation)}</div>`,
+    )
+    .join("");
+
+  editor.value = completedClassroomSteps.has(classroomIndex) ? step.code : "";
+  nextButton.disabled = !completedClassroomSteps.has(classroomIndex) || classroomIndex === classroomSteps.length - 1;
+  updateCheckMessage(
+    completedClassroomSteps.has(classroomIndex)
+      ? "This room is complete. You can move on or edit it again."
+      : "Type the code for this room, then run the check.",
+    completedClassroomSteps.has(classroomIndex) ? "success" : "",
+  );
+
+  buttons.forEach((button, index) => {
+    button.classList.toggle("active", index === classroomIndex);
+    button.classList.toggle("done", completedClassroomSteps.has(index));
+  });
+
+  updateDownloadState();
+  updateStudentPreview();
+}
+
+function checkCurrentStep() {
+  const editor = document.querySelector("#codeEditor");
+  const step = classroomSteps[classroomIndex];
+  const typed = normalizeLessonCode(editor.value);
+  const target = normalizeLessonCode(step.code);
+
+  if (typed !== target) {
+    updateCheckMessage("Almost. Compare punctuation, spelling, and missing lines, then try again.", "error");
+    return;
+  }
+
+  completedClassroomSteps.add(classroomIndex);
+  updateCheckMessage("Nice. This room works and has been added to your game.", "success");
+  renderClassroomStep();
+}
+
+function showStepHint() {
+  const step = classroomSteps[classroomIndex];
+  const lines = step.code.split("\n");
+  const hint = lines.slice(0, Math.min(3, lines.length)).join(" / ");
+  updateCheckMessage(`Hint: start with ${hint}`, "");
+}
+
+function updateCheckMessage(message, type) {
+  const checkMessage = document.querySelector("#checkMessage");
+  checkMessage.textContent = message;
+  checkMessage.classList.toggle("success", type === "success");
+  checkMessage.classList.toggle("error", type === "error");
+}
+
+function updateDownloadState() {
+  const downloadButton = document.querySelector("#downloadProjectButton");
+  const downloadHint = document.querySelector("#downloadHint");
+  const isFinished = completedClassroomSteps.size === classroomSteps.length;
+  downloadButton.disabled = !isFinished;
+  downloadHint.textContent = isFinished
+    ? "All rooms complete. Download the game you typed."
+    : `${completedClassroomSteps.size} of ${classroomSteps.length} rooms complete.`;
+}
+
+function buildStudentFiles(includeCurrent = false) {
+  const htmlParts = [];
+  const cssParts = [];
+  const jsParts = [];
+
+  classroomSteps.forEach((step, index) => {
+    const shouldUseStep = completedClassroomSteps.has(index) || (includeCurrent && index === classroomIndex);
+    if (!shouldUseStep || step.file === "notes") return;
+    if (step.file === "html") htmlParts.push(step.code);
+    if (step.file === "css") cssParts.push(step.code);
+    if (step.file === "js") jsParts.push(step.code);
+  });
+
+  return {
+    html: htmlParts.join("\n\n"),
+    css: cssParts.join("\n\n"),
+    js: jsParts.join("\n\n"),
+  };
+}
+
+function buildStudentDocument() {
+  const files = buildStudentFiles();
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Maze Speedrun</title>
+    <style>
+${files.css}
+    </style>
+  </head>
+  <body>
+${files.html}
+    <script>
+${files.js}
+    </script>
+  </body>
+</html>`;
+}
+
+function updateStudentPreview() {
+  const preview = document.querySelector("#studentPreview");
+  const previewStatus = document.querySelector("#previewStatus");
+  if (!preview) return;
+
+  preview.srcdoc = buildStudentDocument();
+  previewStatus.textContent =
+    completedClassroomSteps.size === classroomSteps.length ? "Finished game" : "Preview updates as rooms complete";
+}
+
+function downloadStudentProject() {
+  const blob = new Blob([buildStudentDocument()], { type: "text/html" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "my-maze-speedrun.html";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 initializeLessonTools();
+initializeCodingClassroom();
 startMaze(Number(sizeSlider.value), currentSeed);
 syncControls();
 requestAnimationFrame(animationLoop);

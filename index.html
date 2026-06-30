@@ -32,7 +32,7 @@
             friendly words, and live buttons you can poke.
           </p>
           <div class="hero-actions">
-            <a class="button primary" href="#algorithm">Start learning</a>
+            <button id="startLearningButton" class="button primary" type="button">Start learning</button>
             <a class="button secondary" href="#play">Try the finished game</a>
           </div>
         </div>
@@ -275,6 +275,71 @@
         </div>
       </section>
     </main>
+
+    <section id="learningRoom" class="learning-room hidden" aria-label="Interactive coding classroom">
+      <aside class="room-sidebar">
+        <button id="closeLearningRoom" class="room-close" type="button">Back to lobby</button>
+        <div>
+          <p class="eyebrow">Coding room</p>
+          <h2>Build your maze game</h2>
+          <p>
+            Type each piece yourself. The checker is forgiving about spaces, but it wants
+            the real ideas in your code.
+          </p>
+        </div>
+        <ol id="lessonSteps" class="lesson-steps"></ol>
+        <div class="download-box">
+          <strong>Your project</strong>
+          <p id="downloadHint">Finish every room to unlock your code download.</p>
+          <button id="downloadProjectButton" type="button" disabled>Download my game</button>
+        </div>
+      </aside>
+
+      <div class="coding-room">
+        <header class="room-topbar">
+          <div>
+            <span id="roomProgressText">Room 1 of 11</span>
+            <h2 id="roomTitle">Code warm-up</h2>
+          </div>
+          <div class="room-actions">
+            <button id="previewProjectButton" class="secondary-button" type="button">Test my game</button>
+            <button id="nextLessonButton" type="button" disabled>Next room</button>
+          </div>
+        </header>
+
+        <div class="room-main">
+          <section class="lesson-card">
+            <p id="roomGoal" class="room-goal"></p>
+            <div id="symbolExplainer" class="symbol-explainer"></div>
+            <div class="type-target">
+              <div class="target-heading">
+                <span>Type this code</span>
+                <button id="showHintButton" class="text-button" type="button">Reveal a small hint</button>
+              </div>
+              <pre><code id="targetCode"></code></pre>
+            </div>
+          </section>
+
+          <section class="editor-panel">
+            <label for="codeEditor">Your code</label>
+            <textarea id="codeEditor" spellcheck="false" autocomplete="off"></textarea>
+            <div class="editor-actions">
+              <button id="checkCodeButton" type="button">Run check</button>
+              <button id="resetStepButton" class="secondary-button" type="button">Clear this room</button>
+            </div>
+            <p id="checkMessage" class="check-message">Type the code for this room, then run the check.</p>
+          </section>
+
+          <section class="preview-panel">
+            <div class="target-heading">
+              <span>Game preview</span>
+              <span id="previewStatus">Waiting for code</span>
+            </div>
+            <iframe id="studentPreview" title="Your maze game preview"></iframe>
+          </section>
+        </div>
+      </div>
+    </section>
 
     <div class="new-best hidden" id="newBestText" aria-live="polite">NEW BEST!</div>
 
