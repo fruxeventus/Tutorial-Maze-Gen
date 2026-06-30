@@ -661,7 +661,7 @@ output {
   min-height: 100vh;
   padding: 18px;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   gap: 18px;
   overflow: auto;
   border-right: 1px solid var(--line);
@@ -680,6 +680,25 @@ output {
 .room-close {
   background: #f8f5ee;
   color: var(--ink);
+}
+
+.course-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.course-picker button {
+  min-height: 42px;
+  padding: 8px;
+  border-color: rgba(248, 245, 238, 0.18);
+  background: rgba(248, 245, 238, 0.08);
+  color: #f8f5ee;
+}
+
+.course-picker button.active {
+  background: var(--gold);
+  color: #172026;
 }
 
 .lesson-steps {
@@ -775,7 +794,7 @@ output {
   min-height: 0;
   padding: 16px;
   display: grid;
-  grid-template-columns: minmax(260px, 0.8fr) minmax(320px, 1fr);
+  grid-template-columns: minmax(230px, 0.75fr) minmax(320px, 1fr) minmax(250px, 0.62fr);
   grid-template-rows: minmax(0, 1fr) 320px;
   gap: 14px;
   overflow: auto;
@@ -783,7 +802,8 @@ output {
 
 .lesson-card,
 .editor-panel,
-.preview-panel {
+.preview-panel,
+.chat-panel {
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--line);
@@ -892,11 +912,59 @@ output {
 }
 
 .preview-panel {
-  grid-column: 1 / -1;
+  grid-column: 1 / 3;
   grid-row: 2;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
+}
+
+.chat-panel {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.chat-messages {
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  overflow: auto;
+}
+
+.chat-bubble {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--panel-soft);
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.chat-bubble.user {
+  background: #172026;
+  color: #f8f5ee;
+}
+
+.chat-bubble strong {
+  color: var(--ink);
+}
+
+.chat-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.chat-form input {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
 }
 
 #studentPreview {
@@ -978,10 +1046,11 @@ output {
 
   .room-main {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto 360px;
+    grid-template-rows: auto auto 360px auto;
   }
 
-  .preview-panel {
+  .preview-panel,
+  .chat-panel {
     grid-column: auto;
     grid-row: auto;
   }

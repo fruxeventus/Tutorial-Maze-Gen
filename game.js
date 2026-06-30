@@ -1458,8 +1458,330 @@ startGame();`,
   },
 ];
 
+const snakeClassroomSteps = [
+  {
+    title: "Snake warm-up",
+    file: "notes",
+    goal:
+      "Snake is about a moving list. The head moves first, the body follows, and food makes the list longer.",
+    symbols: [
+      ["array", "An array is a list. Snake uses an array because the body has many squares."],
+      ["object", "Each body square is an object with x and y positions."],
+      ["loop", "A loop lets the game update again and again."],
+    ],
+    code: `const snakeIdea = {
+  head: { x: 5, y: 5 },
+  food: { x: 8, y: 5 },
+  goal: "eat food and grow",
+};
+
+console.log(snakeIdea.goal);`,
+  },
+  {
+    title: "Make the page",
+    file: "html",
+    goal:
+      "Create the Snake game screen: title, score, canvas, and a restart button.",
+    symbols: [
+      ["h1", "A big heading. It tells the player what game they are playing."],
+      ["span", "A small inline piece of text. We use it for the changing score number."],
+      ["canvas", "The drawing board for the grid, snake, and food."],
+    ],
+    code: `<div class="app">
+  <h1>Snake</h1>
+  <p>Score: <span id="score">0</span></p>
+  <canvas id="game" width="600" height="600"></canvas>
+  <button id="restart">Restart</button>
+</div>`,
+  },
+  {
+    title: "Style the board",
+    file: "css",
+    goal:
+      "Make a simple arcade screen. The canvas stays square, and the button is easy to spot.",
+    symbols: [
+      ["place-items", "Centers the game on the page."],
+      ["min()", "Chooses the smaller value. This helps the board fit on different screens."],
+      ["border-radius", "Rounds corners by a little bit."],
+    ],
+    code: `body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #111820;
+  color: #f7fff9;
+  font-family: system-ui, sans-serif;
+}
+
+.app {
+  width: min(92vw, 720px);
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+canvas {
+  width: 100%;
+  border: 3px solid #f7fff9;
+  background: #17242c;
+}
+
+button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #7ee081;
+  font-weight: 900;
+}`,
+  },
+  {
+    title: "Grab the pieces",
+    file: "js",
+    goal:
+      "Connect JavaScript to the canvas, score text, and restart button. Then set up the grid size.",
+    symbols: [
+      ["const", "A value we do not plan to replace."],
+      ["querySelector", "Finds an HTML element so JavaScript can use it."],
+      ["tileSize", "One square on the Snake board."],
+    ],
+    code: `const canvas = document.querySelector("#game");
+const ctx = canvas.getContext("2d");
+const scoreText = document.querySelector("#score");
+const restartButton = document.querySelector("#restart");
+
+const tileCount = 20;
+const tileSize = canvas.width / tileCount;`,
+  },
+  {
+    title: "Create game state",
+    file: "js",
+    goal:
+      "Store everything that changes: the snake body, direction, food, score, and whether the game is over.",
+    symbols: [
+      ["let", "A value we are allowed to replace later."],
+      ["[]", "An array. The snake body is a list of squares."],
+      ["{ x: 10, y: 10 }", "An object holding one grid position."],
+    ],
+    code: `let snake = [{ x: 10, y: 10 }];
+let direction = { x: 1, y: 0 };
+let nextDirection = { x: 1, y: 0 };
+let food = { x: 14, y: 10 };
+let score = 0;
+let gameOver = false;`,
+  },
+  {
+    title: "Draw squares",
+    file: "js",
+    goal:
+      "Write reusable drawing code. Snake is drawn from many grid squares.",
+    symbols: [
+      ["function", "A named recipe that can be reused."],
+      ["fillRect", "Draws a filled rectangle on the canvas."],
+      ["*", "Multiplication. Grid x becomes pixel x by multiplying by tile size."],
+    ],
+    code: `function drawSquare(square, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(
+    square.x * tileSize,
+    square.y * tileSize,
+    tileSize - 2,
+    tileSize - 2,
+  );
+}
+
+function drawGame() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawSquare(food, "#ff5c6c");
+  snake.forEach((part, index) => {
+    drawSquare(part, index === 0 ? "#7ee081" : "#28b67a");
+  });
+}`,
+  },
+  {
+    title: "Move the snake",
+    file: "js",
+    goal:
+      "Move by making a new head. If no food was eaten, remove the tail so the snake stays the same length.",
+    symbols: [
+      ["...", "Spread copies the old head object before we change its x and y."],
+      ["unshift", "Adds a new item to the front of an array."],
+      ["pop", "Removes the last item from an array."],
+    ],
+    code: `function moveSnake() {
+  direction = nextDirection;
+  const head = { ...snake[0] };
+  head.x += direction.x;
+  head.y += direction.y;
+  snake.unshift(head);
+
+  const ateFood = head.x === food.x && head.y === food.y;
+  if (ateFood) {
+    score += 1;
+    scoreText.textContent = score;
+    placeFood();
+  } else {
+    snake.pop();
+  }
+}`,
+  },
+  {
+    title: "Place food",
+    file: "js",
+    goal:
+      "Put food in a random grid square. If it appears inside the snake, try again.",
+    symbols: [
+      ["Math.floor", "Rounds a number down to a whole number."],
+      ["Math.random", "Creates a random decimal from 0 up to 1."],
+      ["some", "Checks whether at least one item in an array matches a condition."],
+    ],
+    code: `function placeFood() {
+  food = {
+    x: Math.floor(Math.random() * tileCount),
+    y: Math.floor(Math.random() * tileCount),
+  };
+
+  const foodInsideSnake = snake.some((part) => part.x === food.x && part.y === food.y);
+  if (foodInsideSnake) {
+    placeFood();
+  }
+}`,
+  },
+  {
+    title: "Detect crashes",
+    file: "js",
+    goal:
+      "End the game if the snake hits a wall or runs into its own body.",
+    symbols: [
+      ["||", "OR. One true crash condition is enough to end the game."],
+      ["slice(1)", "Gets the body without the head."],
+      ["return", "Stops the function and sends back a result."],
+    ],
+    code: `function didCrash() {
+  const head = snake[0];
+  const hitWall =
+    head.x < 0 ||
+    head.y < 0 ||
+    head.x >= tileCount ||
+    head.y >= tileCount;
+
+  const hitBody = snake.slice(1).some((part) => part.x === head.x && part.y === head.y);
+  return hitWall || hitBody;
+}`,
+  },
+  {
+    title: "Build the game loop",
+    file: "js",
+    goal:
+      "The game loop updates the world, draws the result, and schedules itself to run again.",
+    symbols: [
+      ["setTimeout", "Runs code after a short delay."],
+      ["if (gameOver)", "A guard that stops the loop when the game ends."],
+      ["textContent", "Changes visible text on the page."],
+    ],
+    code: `function gameLoop() {
+  if (gameOver) {
+    return;
+  }
+
+  moveSnake();
+  if (didCrash()) {
+    gameOver = true;
+    scoreText.textContent = score + " - Game over";
+    return;
+  }
+
+  drawGame();
+  setTimeout(gameLoop, 120);
+}`,
+  },
+  {
+    title: "Read arrow keys",
+    file: "js",
+    goal:
+      "Use keyboard input to change direction. The snake is not allowed to reverse directly into itself.",
+    symbols: [
+      ["event.code", "The physical key that was pressed."],
+      ["!==", "Means not equal."],
+      ["preventDefault", "Stops arrow keys from scrolling the page."],
+    ],
+    code: `window.addEventListener("keydown", (event) => {
+  if (event.code === "ArrowUp" && direction.y !== 1) {
+    nextDirection = { x: 0, y: -1 };
+  } else if (event.code === "ArrowRight" && direction.x !== -1) {
+    nextDirection = { x: 1, y: 0 };
+  } else if (event.code === "ArrowDown" && direction.y !== -1) {
+    nextDirection = { x: 0, y: 1 };
+  } else if (event.code === "ArrowLeft" && direction.x !== 1) {
+    nextDirection = { x: -1, y: 0 };
+  } else {
+    return;
+  }
+
+  event.preventDefault();
+});`,
+  },
+  {
+    title: "Start and restart",
+    file: "js",
+    goal:
+      "Reset every changing value, draw the first frame, and start the loop.",
+    symbols: [
+      ["restartButton", "The button from the HTML page."],
+      ["addEventListener", "Connects the click to startGame."],
+      ["startGame()", "Runs the function so the game begins immediately."],
+    ],
+    code: `function startGame() {
+  snake = [{ x: 10, y: 10 }];
+  direction = { x: 1, y: 0 };
+  nextDirection = { x: 1, y: 0 };
+  score = 0;
+  gameOver = false;
+  scoreText.textContent = score;
+  placeFood();
+  drawGame();
+  gameLoop();
+}
+
+restartButton.addEventListener("click", startGame);
+
+startGame();`,
+  },
+];
+
+const classroomCourses = {
+  maze: {
+    title: "Build your maze game",
+    progressName: "Maze",
+    downloadName: "my-maze-speedrun.html",
+    steps: classroomSteps,
+  },
+  snake: {
+    title: "Build your snake game",
+    progressName: "Snake",
+    downloadName: "my-snake-game.html",
+    steps: snakeClassroomSteps,
+  },
+};
+
 let classroomIndex = 0;
-const completedClassroomSteps = new Set();
+let activeCourseKey = "maze";
+const completedClassroomSteps = {
+  maze: new Set(),
+  snake: new Set(),
+};
+
+function activeCourse() {
+  return classroomCourses[activeCourseKey];
+}
+
+function activeSteps() {
+  return activeCourse().steps;
+}
+
+function activeCompletedSteps() {
+  return completedClassroomSteps[activeCourseKey];
+}
 
 function normalizeLessonCode(code) {
   return code.replace(/\s+/g, " ").trim();
@@ -1478,6 +1800,7 @@ function initializeCodingClassroom() {
   const startButton = document.querySelector("#startLearningButton");
   const closeButton = document.querySelector("#closeLearningRoom");
   const stepsList = document.querySelector("#lessonSteps");
+  const courseButtons = document.querySelectorAll(".course-picker button");
   const editor = document.querySelector("#codeEditor");
   const checkButton = document.querySelector("#checkCodeButton");
   const resetButton = document.querySelector("#resetStepButton");
@@ -1503,6 +1826,16 @@ function initializeCodingClassroom() {
   startButton.addEventListener("click", openRoom);
   closeButton.addEventListener("click", closeRoom);
 
+  courseButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      activeCourseKey = button.dataset.course;
+      classroomIndex = 0;
+      renderLessonStepButtons();
+      renderClassroomStep();
+      editor.focus();
+    });
+  });
+
   room.addEventListener("click", (event) => {
     const action = event.target;
     if (!(action instanceof HTMLElement)) return;
@@ -1514,7 +1847,7 @@ function initializeCodingClassroom() {
       updateCheckMessage("Cleared. Type this room again when you are ready.", "");
       editor.focus();
     } else if (action.id === "nextLessonButton") {
-      if (classroomIndex < classroomSteps.length - 1) {
+      if (classroomIndex < activeSteps().length - 1) {
         classroomIndex += 1;
         renderClassroomStep();
         editor.focus();
@@ -1538,7 +1871,17 @@ function initializeCodingClassroom() {
     editor.selectionEnd = start + 2;
   });
 
-  classroomSteps.forEach((step, index) => {
+  renderLessonStepButtons();
+  initializeHelperChat();
+  renderClassroomStep();
+}
+
+function renderLessonStepButtons() {
+  const stepsList = document.querySelector("#lessonSteps");
+  const editor = document.querySelector("#codeEditor");
+  stepsList.innerHTML = "";
+
+  activeSteps().forEach((step, index) => {
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
@@ -1551,17 +1894,20 @@ function initializeCodingClassroom() {
     item.appendChild(button);
     stepsList.appendChild(item);
   });
-
-  renderClassroomStep();
 }
 
 function renderClassroomStep() {
-  const step = classroomSteps[classroomIndex];
+  const step = activeSteps()[classroomIndex];
+  const course = activeCourse();
+  const completedSteps = activeCompletedSteps();
   const editor = document.querySelector("#codeEditor");
   const nextButton = document.querySelector("#nextLessonButton");
   const buttons = document.querySelectorAll("#lessonSteps button");
+  const courseButtons = document.querySelectorAll(".course-picker button");
 
-  document.querySelector("#roomProgressText").textContent = `Room ${classroomIndex + 1} of ${classroomSteps.length}`;
+  document.querySelector("#courseSidebarTitle").textContent = course.title;
+  document.querySelector("#roomProgressText").textContent =
+    `${course.progressName} room ${classroomIndex + 1} of ${activeSteps().length}`;
   document.querySelector("#roomTitle").textContent = step.title;
   document.querySelector("#roomGoal").textContent = step.goal;
   document.querySelector("#targetCode").textContent = step.code;
@@ -1572,18 +1918,21 @@ function renderClassroomStep() {
     )
     .join("");
 
-  editor.value = completedClassroomSteps.has(classroomIndex) ? step.code : "";
-  nextButton.disabled = !completedClassroomSteps.has(classroomIndex) || classroomIndex === classroomSteps.length - 1;
+  editor.value = completedSteps.has(classroomIndex) ? step.code : "";
+  nextButton.disabled = !completedSteps.has(classroomIndex) || classroomIndex === activeSteps().length - 1;
   updateCheckMessage(
-    completedClassroomSteps.has(classroomIndex)
+    completedSteps.has(classroomIndex)
       ? "This room is complete. You can move on or edit it again."
       : "Type the code for this room, then run the check.",
-    completedClassroomSteps.has(classroomIndex) ? "success" : "",
+    completedSteps.has(classroomIndex) ? "success" : "",
   );
 
   buttons.forEach((button, index) => {
     button.classList.toggle("active", index === classroomIndex);
-    button.classList.toggle("done", completedClassroomSteps.has(index));
+    button.classList.toggle("done", completedSteps.has(index));
+  });
+  courseButtons.forEach((button) => {
+    button.classList.toggle("active", button.dataset.course === activeCourseKey);
   });
 
   updateDownloadState();
@@ -1592,7 +1941,7 @@ function renderClassroomStep() {
 
 function checkCurrentStep() {
   const editor = document.querySelector("#codeEditor");
-  const step = classroomSteps[classroomIndex];
+  const step = activeSteps()[classroomIndex];
   const typed = normalizeLessonCode(editor.value);
   const target = normalizeLessonCode(step.code);
 
@@ -1601,13 +1950,13 @@ function checkCurrentStep() {
     return;
   }
 
-  completedClassroomSteps.add(classroomIndex);
+  activeCompletedSteps().add(classroomIndex);
   updateCheckMessage("Nice. This room works and has been added to your game.", "success");
   renderClassroomStep();
 }
 
 function showStepHint() {
-  const step = classroomSteps[classroomIndex];
+  const step = activeSteps()[classroomIndex];
   const lines = step.code.split("\n");
   const hint = lines.slice(0, Math.min(3, lines.length)).join(" / ");
   updateCheckMessage(`Hint: start with ${hint}`, "");
@@ -1623,11 +1972,12 @@ function updateCheckMessage(message, type) {
 function updateDownloadState() {
   const downloadButton = document.querySelector("#downloadProjectButton");
   const downloadHint = document.querySelector("#downloadHint");
-  const isFinished = completedClassroomSteps.size === classroomSteps.length;
+  const completedSteps = activeCompletedSteps();
+  const isFinished = completedSteps.size === activeSteps().length;
   downloadButton.disabled = !isFinished;
   downloadHint.textContent = isFinished
     ? "All rooms complete. Download the game you typed."
-    : `${completedClassroomSteps.size} of ${classroomSteps.length} rooms complete.`;
+    : `${completedSteps.size} of ${activeSteps().length} rooms complete.`;
 }
 
 function buildStudentFiles(includeCurrent = false) {
@@ -1635,8 +1985,8 @@ function buildStudentFiles(includeCurrent = false) {
   const cssParts = [];
   const jsParts = [];
 
-  classroomSteps.forEach((step, index) => {
-    const shouldUseStep = completedClassroomSteps.has(index) || (includeCurrent && index === classroomIndex);
+  activeSteps().forEach((step, index) => {
+    const shouldUseStep = activeCompletedSteps().has(index) || (includeCurrent && index === classroomIndex);
     if (!shouldUseStep || step.file === "notes") return;
     if (step.file === "html") htmlParts.push(step.code);
     if (step.file === "css") cssParts.push(step.code);
@@ -1652,12 +2002,13 @@ function buildStudentFiles(includeCurrent = false) {
 
 function buildStudentDocument() {
   const files = buildStudentFiles();
+  const title = activeCourseKey === "snake" ? "My Snake Game" : "My Maze Speedrun";
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My Maze Speedrun</title>
+    <title>${title}</title>
     <style>
 ${files.css}
     </style>
@@ -1678,7 +2029,7 @@ function updateStudentPreview() {
 
   preview.srcdoc = buildStudentDocument();
   previewStatus.textContent =
-    completedClassroomSteps.size === classroomSteps.length ? "Finished game" : "Preview updates as rooms complete";
+    activeCompletedSteps().size === activeSteps().length ? "Finished game" : "Preview updates as rooms complete";
 }
 
 function downloadStudentProject() {
@@ -1686,11 +2037,111 @@ function downloadStudentProject() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "my-maze-speedrun.html";
+  link.download = activeCourse().downloadName;
   document.body.appendChild(link);
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+function initializeHelperChat() {
+  const form = document.querySelector("#helperChatForm");
+  const input = document.querySelector("#helperChatInput");
+  const messages = document.querySelector("#chatMessages");
+  if (!form || !input || !messages) return;
+
+  messages.innerHTML = "";
+  addChatMessage(
+    "helper",
+    "Hi. Ask me things like \"what does const mean?\", \"why use an array?\", \"what is this room doing?\", or \"I got an error\".",
+  );
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (!question) return;
+
+    addChatMessage("user", question);
+    input.value = "";
+    addChatMessage("helper", answerHelperQuestion(question));
+  });
+}
+
+function addChatMessage(type, text) {
+  const messages = document.querySelector("#chatMessages");
+  const bubble = document.createElement("div");
+  bubble.className = `chat-bubble ${type === "user" ? "user" : "helper"}`;
+  bubble.textContent = text;
+  messages.appendChild(bubble);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function answerHelperQuestion(question) {
+  const lower = question.toLowerCase();
+  const step = activeSteps()[classroomIndex];
+  const courseName = activeCourse().progressName;
+
+  if (lower.includes("this room") || lower.includes("what do i do") || lower.includes("next")) {
+    return `This ${courseName} room is about: ${step.goal} Type the target code exactly, then press Run check.`;
+  }
+
+  if (lower.includes("const")) {
+    return "const creates a named value that you do not plan to replace. Example: const size = 10; means size should stay 10.";
+  }
+
+  if (lower.includes("let")) {
+    return "let creates a named value you can change later. Games use let for score, player position, direction, and gameOver.";
+  }
+
+  if (lower.includes("function")) {
+    return "A function is a reusable recipe. You write it once, then run it by typing its name with parentheses, like drawGame();";
+  }
+
+  if (lower.includes("array") || lower.includes("list") || lower.includes("[]")) {
+    return "An array is a list. Snake uses an array for body parts. Maze uses arrays for rows and cells. Items are separated by commas.";
+  }
+
+  if (lower.includes("object") || lower.includes("{}") || lower.includes("brace")) {
+    return "An object groups related values inside braces. Example: { x: 5, y: 2 }. The colon connects each name to its value.";
+  }
+
+  if (lower.includes("semicolon") || lower.includes(";")) {
+    return "A semicolon is like a period at the end of a code sentence. JavaScript can sometimes guess it, but writing it keeps your code clearer.";
+  }
+
+  if (lower.includes("colon") || lower.includes(":")) {
+    return "A colon is used inside objects and CSS. In JavaScript objects, x: 5 means the x property has the value 5.";
+  }
+
+  if (lower.includes("comma") || lower.includes(",")) {
+    return "A comma separates items. In { x: 5, y: 2 }, the comma tells JavaScript that x and y are two different properties.";
+  }
+
+  if (lower.includes("canvas")) {
+    return "Canvas is a drawing board in HTML. JavaScript gets a 2D drawing tool from it with canvas.getContext(\"2d\").";
+  }
+
+  if (lower.includes("loop")) {
+    return "A game loop repeats: update the game state, draw the result, then run again. Snake uses this so the snake keeps moving.";
+  }
+
+  if (lower.includes("collision") || lower.includes("crash")) {
+    return "Collision means checking whether two things are in the same place. Snake checks whether the head hits a wall or a body part.";
+  }
+
+  if (lower.includes("maze")) {
+    return "The Maze course teaches grids, cells, walls, coordinates, drawing lines, movement checks, and a maze-generating algorithm.";
+  }
+
+  if (lower.includes("snake")) {
+    return "The Snake course teaches arrays, the game loop, keyboard direction, food, growth, and collision detection.";
+  }
+
+  if (lower.includes("error") || lower.includes("wrong") || lower.includes("not work")) {
+    return "Most beginner errors are tiny punctuation issues. Check spelling, matching braces, commas between object properties, and parentheses after function calls.";
+  }
+
+  return `Good question. In this room, focus on this idea: ${step.goal} If you ask about a specific word like function, array, canvas, colon, or semicolon, I can explain it directly.`;
 }
 
 initializeLessonTools();

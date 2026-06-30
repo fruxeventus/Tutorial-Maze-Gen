@@ -4,7 +4,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Maze Maker Academy</title>
-    <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -27,9 +26,9 @@
           <p class="eyebrow">Build the maze game from zero</p>
           <h1>Learn how a maze becomes a speedrun.</h1>
           <p>
-            This guided website teaches the idea, the math, and the JavaScript behind the
-            maze generator. No coding knowledge needed: every step uses tiny examples,
-            friendly words, and live buttons you can poke.
+            This guided website teaches JavaScript by making real games. Start with
+            maze generation, switch to Snake when you want game loops and collision,
+            and ask the built-in helper whenever code gets weird.
           </p>
           <div class="hero-actions">
             <button id="startLearningButton" class="button primary" type="button">Start learning</button>
@@ -281,11 +280,15 @@
         <button id="closeLearningRoom" class="room-close" type="button">Back to lobby</button>
         <div>
           <p class="eyebrow">Coding room</p>
-          <h2>Build your maze game</h2>
+          <h2 id="courseSidebarTitle">Build your maze game</h2>
           <p>
             Type each piece yourself. The checker is forgiving about spaces, but it wants
             the real ideas in your code.
           </p>
+        </div>
+        <div class="course-picker" aria-label="Choose course">
+          <button class="active" type="button" data-course="maze">Maze course</button>
+          <button type="button" data-course="snake">Snake course</button>
         </div>
         <ol id="lessonSteps" class="lesson-steps"></ol>
         <div class="download-box">
@@ -336,6 +339,18 @@
               <span id="previewStatus">Waiting for code</span>
             </div>
             <iframe id="studentPreview" title="Your maze game preview"></iframe>
+          </section>
+
+          <section class="chat-panel" aria-label="Coding helper chat">
+            <div class="target-heading">
+              <span>Ask the helper</span>
+              <span>Local guide</span>
+            </div>
+            <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+            <form id="helperChatForm" class="chat-form">
+              <input id="helperChatInput" type="text" placeholder="Ask about this code..." autocomplete="off" />
+              <button type="submit">Ask</button>
+            </form>
           </section>
         </div>
       </div>
